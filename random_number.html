@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Play Guess My Number, an interactive browser guessing game with multiple difficulty tiers, attempt counters, guess logs, and visual effects.">
+    <title>Guess My Number - Mini Game</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-primary: #070a11;
+            --bg-secondary: #0d111d;
+            --card-bg: rgba(22, 29, 49, 0.4);
+            --card-border: rgba(255, 255, 255, 0.06);
+            --accent-amber: #eab308;
+            --accent-indigo: #6366f1;
+            --accent-purple: #a855f7;
+            --accent-emerald: #10b981;
+            --accent-rose: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-primary);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.1) 0%, transparent 45%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6rem 1.5rem 3rem 1.5rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Ambient glow spots */
+        .ambient-glow {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: var(--accent-amber);
+            filter: blur(150px);
+            opacity: 0.08;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .glow-1 { top: 10%; left: 10%; }
+        .glow-2 { bottom: 10%; right: 10%; background: var(--accent-indigo); }
+
+        /* Navigation Bar */
+        .app-nav {
+            width: 100%;
+            background: rgba(8, 10, 17, 0.75);
+            border-bottom: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.85rem 2rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, #fcd34d, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-logo {
+            width: 1.25rem;
+            height: 1.25rem;
+            color: #fcd34d;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .nav-links::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            transition: var(--transition-smooth);
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }
+
+        .nav-link:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .nav-link.active {
+            color: white;
+            background: rgba(234, 179, 8, 0.15);
+            border-color: rgba(234, 179, 8, 0.3);
+            box-shadow: 0 0 10px rgba(234, 179, 8, 0.1);
+        }
+
+        /* App Layout Container */
+        .app-card {
+            width: 100%;
+            max-width: 520px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5),
+                        0 0 40px -10px rgba(234, 179, 8, 0.1);
+            animation: containerSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes containerSlideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 2.25rem;
+            background: linear-gradient(135deg, #fde047 0%, #eab308 50%, #f97316 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Difficulty Selector Section */
+        .difficulty-wrapper {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .difficulty-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .difficulty-btns {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .diff-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 0.5rem 1.25rem;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .diff-btn:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--text-main);
+        }
+
+        .diff-btn.active {
+            background: rgba(234, 179, 8, 0.12);
+            color: #fde047;
+            border-color: var(--accent-amber);
+            box-shadow: 0 0 10px rgba(234, 179, 8, 0.2);
+        }
+
+        /* Gameplay Area */
+        .game-area {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        /* Secret Range Indicator */
+        .range-box {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.5rem;
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 1rem 2rem;
+            letter-spacing: 0.02em;
+            color: var(--accent-amber);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* Attempts Left indicator (Hearts) */
+        .attempts-row {
+            display: flex;
+            gap: 0.35rem;
+            align-items: center;
+            justify-content: center;
+            height: 1.75rem;
+        }
+
+        .heart-icon {
+            width: 1.35rem;
+            height: 1.35rem;
+            color: var(--accent-rose);
+            filter: drop-shadow(0 0 4px rgba(244, 63, 94, 0.4));
+            transition: var(--transition-smooth);
+        }
+
+        .heart-icon.lost {
+            color: rgba(255, 255, 255, 0.1);
+            filter: none;
+            transform: scale(0.8);
+        }
+
+        /* Guess Entry Form */
+        .guess-row {
+            display: flex;
+            gap: 0.75rem;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .guess-input-wrapper {
+            flex-grow: 1;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-align: center;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--accent-amber);
+            box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.15);
+            background: rgba(15, 23, 42, 0.85);
+        }
+
+        .btn-guess {
+            background: linear-gradient(135deg, var(--accent-amber) 0%, #f97316 100%);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 0 1.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(234, 179, 8, 0.3);
+            transition: var(--transition-smooth);
+        }
+
+        .btn-guess:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(234, 179, 8, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-guess:active {
+            transform: translateY(1px);
+        }
+
+        .btn-guess:disabled {
+            background: rgba(255,255,255,0.05);
+            color: rgba(255,255,255,0.2);
+            border: 1px solid var(--card-border);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Dynamic Feedback Text */
+        .feedback-box {
+            min-height: 3.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .feedback-text {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.35rem;
+            color: white;
+            transition: var(--transition-smooth);
+            opacity: 0;
+            transform: scale(0.9);
+        }
+
+        .feedback-text.visible {
+            opacity: 1;
+            transform: scale(1);
+            animation: textPulse 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes textPulse {
+            0% { transform: scale(0.85); }
+            70% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* Guess Logs section */
+        .log-section {
+            width: 100%;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 1.5rem;
+            margin-top: 1rem;
+            text-align: left;
+        }
+
+        .log-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-height: 130px;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.06) transparent;
+        }
+
+        .log-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .log-list::-webkit-scrollbar-thumb {
+            background-color: rgba(255,255,255,0.06);
+            border-radius: 4px;
+        }
+
+        .log-item {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 10px;
+            padding: 0.5rem 0.85rem;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: logFadeIn 0.3s ease-out forwards;
+        }
+
+        @keyframes logFadeIn {
+            from { opacity: 0; transform: translateX(-5px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .log-num {
+            font-weight: 700;
+            color: var(--accent-amber);
+        }
+
+        .log-hint {
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .hint-high { color: var(--accent-rose); }
+        .hint-low { color: var(--accent-indigo); }
+
+        .log-empty {
+            font-size: 0.85rem;
+            font-style: italic;
+            color: rgba(255,255,255,0.25);
+        }
+
+        /* Play Again / Reset controls */
+        .reset-wrapper {
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .reset-wrapper.active {
+            display: block;
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: white;
+            border-radius: 14px;
+            padding: 0.85rem 2.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Confetti Canvas */
+        #confettiContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            overflow: hidden;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            top: -20px;
+            opacity: 0.85;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg) scaleX(1); opacity: 1; }
+            80% { opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg) scaleX(0.5); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+    
+    <!-- Confetti layer -->
+    <div id="confettiContainer"></div>
+
+    <!-- Navigation Header -->
+    <nav class="app-nav">
+        <div class="nav-brand">
+            <svg class="nav-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            <span>JS Tasks Hub</span>
+        </div>
+        <div class="nav-links">
+            <a href="./portal.html" id="navPortal" class="nav-link">Portal</a>
+            <a href="./fake_store_api.html" id="navFakeStore" class="nav-link">FakeStore</a>
+            <a href="./roll_dice.html" id="navDice" class="nav-link">Dice Roller</a>
+            <a href="./todo.html" id="navTodo" class="nav-link">TaskFlow</a>
+            <a href="./random_number.html" id="navRandom" class="nav-link active">Number Game</a>
+            <a href="./poke.html" id="navPoke" class="nav-link">Evolution Chain</a>
+        </div>
+    </nav>
+
+    <!-- Main Game Card -->
+    <main class="app-card">
+        <header>
+            <h1>Guess My Number</h1>
+            <p class="subtitle">A classic mystery guessing game. Find the secret number!</p>
+        </header>
+
+        <!-- Difficulty Settings -->
+        <section class="difficulty-wrapper">
+            <span class="difficulty-label">Select Difficulty</span>
+            <div class="difficulty-btns">
+                <button onclick="setDifficulty('easy')" id="btnEasy" class="diff-btn active">Easy (1 - 10)</button>
+                <button onclick="setDifficulty('medium')" id="btnMedium" class="diff-btn">Medium (1 - 50)</button>
+                <button onclick="setDifficulty('hard')" id="btnHard" class="diff-btn">Hard (1 - 100)</button>
+            </div>
+        </section>
+
+        <!-- Game Interface -->
+        <section class="game-area">
+            <!-- Secret bounds box -->
+            <div class="range-box" id="rangeBox">
+                Range: 1 - 10
+            </div>
+
+            <!-- Attempt visualizer (hearts) -->
+            <div class="attempts-row" id="heartsRow">
+                <!-- Injected dynamically -->
+            </div>
+
+            <!-- Guess entry -->
+            <div class="guess-row">
+                <div class="guess-input-wrapper">
+                    <input type="number" id="guessInput" placeholder="Guess" aria-label="Enter guess" min="1" max="10">
+                </div>
+                <button onclick="submitGuess()" class="btn-guess" id="guessBtn">Submit</button>
+            </div>
+
+            <!-- Feedback boxes -->
+            <div class="feedback-box">
+                <span class="feedback-text" id="feedbackText">Choose a number above and click submit!</span>
+            </div>
+
+            <!-- Reset options -->
+            <div class="reset-wrapper" id="resetWrapper">
+                <button onclick="initGame()" class="btn-reset">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                    <span>Play Again</span>
+                </button>
+            </div>
+
+            <!-- Logs list -->
+            <div class="log-section">
+                <span class="log-title">Your Guesses</span>
+                <div class="log-list" id="logList">
+                    <span class="log-empty" id="logPlaceholder">No guesses made yet</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let maxNumber = 10;
+        let maxAttempts = 5;
+        let attemptsLeft = 5;
+        let secretNumber = 0;
+        let gameActive = true;
+        let guessLogs = [];
+
+        // Add Enter key listener to input
+        document.getElementById("guessInput").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                submitGuess();
+            }
+        });
+
+        // Initialize first game load
+        initGame();
+
+        // Select difficulty tier
+        function setDifficulty(level) {
+            const btns = ["btnEasy", "btnMedium", "btnHard"];
+            btns.forEach(id => document.getElementById(id).classList.remove("active"));
+
+            const input = document.getElementById("guessInput");
+
+            if (level === 'easy') {
+                document.getElementById("btnEasy").classList.add("active");
+                maxNumber = 10;
+                maxAttempts = 5;
+            } else if (level === 'medium') {
+                document.getElementById("btnMedium").classList.add("active");
+                maxNumber = 50;
+                maxAttempts = 8;
+            } else {
+                document.getElementById("btnHard").classList.add("active");
+                maxNumber = 100;
+                maxAttempts = 10;
+            }
+
+            input.max = maxNumber;
+            input.placeholder = `1 - ${maxNumber}`;
+            document.getElementById("rangeBox").textContent = `Range: 1 - ${maxNumber}`;
+            
+            initGame();
+        }
+
+        // Initialize/reset game variables
+        function initGame() {
+            attemptsLeft = maxAttempts;
+            secretNumber = Math.floor(Math.random() * maxNumber) + 1;
+            console.log(`Secret Number initialized: ${secretNumber}`); // Helper log
+            gameActive = true;
+            guessLogs = [];
+
+            // UI adjustments
+            document.getElementById("guessInput").value = "";
+            document.getElementById("guessInput").disabled = false;
+            document.getElementById("guessBtn").disabled = false;
+            document.getElementById("resetWrapper").classList.remove("active");
+
+            // Clear feedback
+            const feedback = document.getElementById("feedbackText");
+            feedback.className = "feedback-text";
+            feedback.textContent = "Start guessing...";
+            feedback.classList.add("visible");
+
+            // Reset hearts layout
+            renderHearts();
+
+            // Reset guess log history lists
+            const logList = document.getElementById("logList");
+            logList.innerHTML = `<span class="log-empty" id="logPlaceholder">No guesses made yet</span>`;
+        }
+
+        // Renders visual hearts list
+        function renderHearts() {
+            const heartsRow = document.getElementById("heartsRow");
+            heartsRow.innerHTML = "";
+            for (let i = 0; i < maxAttempts; i++) {
+                const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                svg.setAttribute("class", `heart-icon ${i >= attemptsLeft ? 'lost' : ''}`);
+                svg.setAttribute("viewBox", "0 0 24 24");
+                svg.setAttribute("fill", "currentColor");
+                svg.innerHTML = `<path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3c1.49 0 2.861.608 3.846 1.577P12.519 3.608 13.89 3c2.975 0 5.438 2.322 5.438 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z"/>`;
+                heartsRow.appendChild(svg);
+            }
+        }
+
+        // Process user guess entry
+        function submitGuess() {
+            const input = document.getElementById("guessInput");
+            const val = input.value.trim();
+
+            if (!val || !gameActive) return;
+
+            const guess = parseInt(val, 10);
+            
+            // Validate input ranges
+            if (isNaN(guess) || guess < 1 || guess > maxNumber) {
+                showFeedback(`Please guess between 1 and ${maxNumber}!`, "text-muted");
+                return;
+            }
+
+            attemptsLeft--;
+            renderHearts();
+            input.value = "";
+
+            if (guess === secretNumber) {
+                // Win game loop
+                showFeedback("CORRECT! 🎉 You Win!", "val-completed");
+                endGame(true);
+            } else if (attemptsLeft <= 0) {
+                // Lose game loop
+                showFeedback(`Game Over! Secret was ${secretNumber} 💀`, "accent-rose");
+                endGame(false);
+            } else {
+                // Inform higher/lower feedback loops
+                const isHigh = guess > secretNumber;
+                const hintText = isHigh ? "Too High! 📈" : "Too Low! 📉";
+                const feedbackClass = isHigh ? "hint-high" : "hint-low";
+                
+                showFeedback(hintText, feedbackClass);
+                logGuess(guess, isHigh ? "High" : "Low");
+            }
+        }
+
+        // Apply feedback class visual colors
+        function showFeedback(text, styleClass) {
+            const feedback = document.getElementById("feedbackText");
+            feedback.classList.remove("visible");
+            
+            // Delay slide animations
+            setTimeout(() => {
+                feedback.className = "feedback-text";
+                if (styleClass) feedback.classList.add(styleClass);
+                feedback.textContent = text;
+                feedback.classList.add("visible");
+            }, 100);
+        }
+
+        // Append guess item to logged lists
+        function logGuess(num, hint) {
+            const logList = document.getElementById("logList");
+            const placeholder = document.getElementById("logPlaceholder");
+            
+            if (placeholder) placeholder.remove();
+
+            const item = document.createElement("div");
+            item.className = "log-item";
+            item.innerHTML = `
+                <span>Guess #${maxAttempts - attemptsLeft}: <span class="log-num">${num}</span></span>
+                <span class="log-hint ${hint === 'High' ? 'hint-high' : 'hint-low'}">${hint === 'High' ? 'Too High 📈' : 'Too Low 📉'}</span>
+            `;
+
+            // Insert on top of list
+            if (logList.firstChild) {
+                logList.insertBefore(item, logList.firstChild);
+            } else {
+                logList.appendChild(item);
+            }
+        }
+
+        // Closes game loops
+        function endGame(won) {
+            gameActive = false;
+            document.getElementById("guessInput").disabled = true;
+            document.getElementById("guessBtn").disabled = true;
+            document.getElementById("resetWrapper").classList.add("active");
+
+            if (won) {
+                createConfetti();
+            }
+        }
+
+        // Confetti Particle Engine
+        function createConfetti() {
+            const container = document.getElementById('confettiContainer');
+            const colors = ['#eab308', '#f97316', '#6366f1', '#a855f7', '#10b981', '#f43f5e'];
+            
+            for (let i = 0; i < 90; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const left = Math.random() * 100;
+                const size = Math.random() * 8 + 6;
+                const delay = Math.random() * 0.4;
+                const duration = Math.random() * 1.8 + 1.8;
+                
+                piece.style.backgroundColor = color;
+                piece.style.left = `${left}%`;
+                piece.style.width = `${size}px`;
+                piece.style.height = `${size}px`;
+                piece.style.animationDelay = `${delay}s`;
+                piece.style.animationDuration = `${duration}s`;
+                
+                if (Math.random() > 0.5) piece.style.borderRadius = '50%';
+                
+                container.appendChild(piece);
+                
+                setTimeout(() => {
+                    piece.remove();
+                }, (duration + delay) * 1000);
+            }
+        }
+    </script>
+</body>
+</html>

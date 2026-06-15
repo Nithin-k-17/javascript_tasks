@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="An interactive, high-fidelity polyhedral dice roller featuring D4, D6, D8, D10, D12, D20, and D100 dice with physics-based shake animations and party confetti celebrations.">
+    <title>3D Polyhedral Dice Roller - JS Tasks</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-primary: #080a11;
+            --bg-secondary: #0d111d;
+            --card-bg: rgba(22, 29, 49, 0.4);
+            --card-border: rgba(255, 255, 255, 0.06);
+            --accent-purple: #a855f7;
+            --accent-pink: #ec4899;
+            --accent-indigo: #6366f1;
+            --accent-cyan: #06b6d4;
+            --text-main: #f8fafc;
+            --text-muted: #a78bfa;
+            --transition-smooth: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-primary);
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(236, 72, 153, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.12) 0%, transparent 45%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6rem 1.5rem 3rem 1.5rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Navigation Bar */
+        .app-nav {
+            width: 100%;
+            background: rgba(8, 10, 17, 0.75);
+            border-bottom: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.85rem 2rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, #a5b4fc, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-logo {
+            width: 1.25rem;
+            height: 1.25rem;
+            color: #a5b4fc;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .nav-links::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            transition: var(--transition-smooth);
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }
+
+        .nav-link:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .nav-link.active {
+            color: white;
+            background: rgba(236, 72, 153, 0.15);
+            border-color: rgba(236, 72, 153, 0.3);
+            box-shadow: 0 0 10px rgba(236, 72, 153, 0.1);
+        }
+
+        /* Ambient glow spots */
+        .ambient-glow {
+            position: absolute;
+            width: 350px;
+            height: 350px;
+            border-radius: 50%;
+            background: var(--accent-purple);
+            filter: blur(150px);
+            opacity: 0.12;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .glow-1 { top: -50px; left: -50px; background: var(--accent-pink); }
+        .glow-2 { bottom: -50px; right: -50px; background: var(--accent-indigo); }
+
+        .app-container {
+            width: 100%;
+            max-width: 640px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 28px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6),
+                        0 0 50px -5px rgba(168, 85, 247, 0.15);
+            animation: containerEntry 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            position: relative;
+        }
+
+        @keyframes containerEntry {
+            from { opacity: 0; transform: scale(0.95) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.25rem;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 900;
+            font-size: 2.5rem;
+            line-height: 1.15;
+            background: linear-gradient(135deg, #f472b6 0%, #a855f7 50%, #6366f1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+        }
+
+        /* Dice Selector Panel */
+        .dice-selector-section {
+            margin-bottom: 2rem;
+        }
+
+        .selector-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            display: block;
+            text-align: center;
+        }
+
+        .dice-selector-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        @media (min-width: 480px) {
+            .dice-selector-grid {
+                grid-template-columns: repeat(7, 1fr);
+                gap: 0.5rem;
+            }
+        }
+
+        .dice-select-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(168, 85, 247, 0.15);
+            border-radius: 12px;
+            color: var(--text-main);
+            padding: 0.6rem 0.25rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .dice-select-btn:hover {
+            background: rgba(168, 85, 247, 0.12);
+            border-color: rgba(168, 85, 247, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .dice-select-btn.active {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%);
+            border-color: var(--accent-pink);
+            box-shadow: 0 0 15px rgba(236, 72, 153, 0.35);
+            color: white;
+        }
+
+        .dice-select-btn svg {
+            width: 1.5rem;
+            height: 1.5rem;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            opacity: 0.7;
+        }
+
+        .dice-select-btn.active svg {
+            opacity: 1;
+            filter: drop-shadow(0 0 4px var(--accent-pink));
+        }
+
+        /* Main Roller Section */
+        .roller-main-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2.25rem;
+            position: relative;
+        }
+
+        /* Large Interactive Dice Box */
+        .dice-display-box {
+            width: 200px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition-smooth);
+            margin-bottom: 1.5rem;
+        }
+
+        .dice-display-box:hover {
+            transform: scale(1.05);
+            filter: drop-shadow(0 0 25px rgba(168, 85, 247, 0.5));
+        }
+
+        .dice-display-box:active {
+            transform: scale(0.95);
+        }
+
+        .dice-svg {
+            width: 100%;
+            height: 100%;
+            stroke: var(--accent-purple);
+            fill: rgba(22, 14, 45, 0.5);
+            transition: stroke 0.4s ease;
+        }
+
+        .dice-display-box:hover .dice-svg {
+            stroke: var(--accent-pink);
+        }
+
+        .dice-val {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 900;
+            font-size: 2.75rem;
+            fill: white;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+            transition: var(--transition-smooth);
+        }
+
+        /* Rolling shake + spin animations */
+        .dice-display-box.rolling {
+            animation: diceShake 0.6s cubic-bezier(.36,.07,.19,.97) both,
+                       diceSpin 0.6s cubic-bezier(.16,1,.3,1) both;
+            pointer-events: none;
+        }
+
+        .dice-display-box.rolling .dice-val {
+            opacity: 0;
+            transform: scale(0.5);
+        }
+
+        @keyframes diceShake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        @keyframes diceSpin {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(0.8); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+
+        /* Roll Trigger Button */
+        .roll-trigger-btn {
+            background: linear-gradient(135deg, var(--accent-pink) 0%, var(--accent-purple) 50%, var(--accent-indigo) 100%);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            padding: 1rem 3rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.25rem;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(236, 72, 153, 0.35);
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .roll-trigger-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(236, 72, 153, 0.5);
+            filter: brightness(1.1);
+        }
+
+        .roll-trigger-btn:active {
+            transform: translateY(1px);
+        }
+
+        .roll-trigger-btn svg {
+            width: 1.5rem;
+            height: 1.5rem;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.5;
+        }
+
+        /* Result Display Box */
+        .result-container {
+            text-align: center;
+            height: 4.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .result-intro {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: var(--transition-smooth);
+        }
+
+        .result-intro.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .result-text {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 0 15px rgba(236, 72, 153, 0.4);
+            opacity: 0;
+            transform: scale(0.85);
+            transition: var(--transition-smooth);
+        }
+
+        .result-text.visible {
+            opacity: 1;
+            transform: scale(1);
+            animation: textPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes textPop {
+            0% { transform: scale(0.8) rotate(-2deg); }
+            70% { transform: scale(1.08) rotate(1deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* History Section */
+        .history-section {
+            border-top: 1px solid rgba(168, 85, 247, 0.15);
+            padding-top: 1.75rem;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .history-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .history-clear-btn {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .history-clear-btn:hover {
+            color: var(--accent-pink);
+        }
+
+        .history-list {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(168, 85, 247, 0.2) transparent;
+        }
+
+        .history-list::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background-color: rgba(168, 85, 247, 0.2);
+            border-radius: 4px;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(168, 85, 247, 0.1);
+            border-radius: 10px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            color: var(--text-main);
+            display: flex;
+            gap: 0.35rem;
+            align-items: center;
+            animation: slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .history-item-die {
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .history-item-val {
+            font-weight: 800;
+            color: var(--accent-cyan);
+        }
+
+        /* Confetti Container */
+        #confettiContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            overflow: hidden;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            top: -20px;
+            opacity: 0.85;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(0) rotate(0deg) scaleX(1);
+                opacity: 1;
+            }
+            80% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(720deg) scaleX(0.5);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+    
+    <!-- Confetti layer -->
+    <div id="confettiContainer"></div>
+
+    <!-- Navigation Header -->
+    <nav class="app-nav">
+        <div class="nav-brand">
+            <svg class="nav-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            <span>JS Tasks Hub</span>
+        </div>
+        <div class="nav-links">
+            <a href="./portal.html" id="navPortal" class="nav-link">Portal</a>
+            <a href="./fake_store_api.html" id="navFakeStore" class="nav-link">FakeStore</a>
+            <a href="./roll_dice.html" id="navDice" class="nav-link active">Dice Roller</a>
+            <a href="./todo.html" id="navTodo" class="nav-link">TaskFlow</a>
+            <a href="./random_number.html" id="navRandom" class="nav-link">Number Game</a>
+            <a href="./poke.html" id="navPoke" class="nav-link">Evolution Chain</a>
+        </div>
+    </nav>
+
+    <!-- App Container -->
+    <main class="app-container">
+        <header>
+            <h1>Polyhedral Dice Roller</h1>
+            <p class="subtitle">Choose a polyhedral die type, roll and view results</p>
+        </header>
+
+        <!-- Dice Selector Row -->
+        <section class="dice-selector-section">
+            <span class="selector-label">Select Dice Type</span>
+            <div class="dice-selector-grid">
+                <button onclick="selectDice(4)" id="btnD4" class="dice-select-btn">
+                    <svg viewBox="0 0 24 24"><polygon points="12,2 22,20 2,20"/></svg>
+                    <span>D4</span>
+                </button>
+                <button onclick="selectDice(6)" id="btnD6" class="dice-select-btn active">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    <span>D6</span>
+                </button>
+                <button onclick="selectDice(8)" id="btnD8" class="dice-select-btn">
+                    <svg viewBox="0 0 24 24"><polygon points="12,2 22,12 12,22 2,12"/></svg>
+                    <span>D8</span>
+                </button>
+                <button onclick="selectDice(10)" id="btnD10" class="dice-select-btn">
+                    <svg viewBox="0 0 24 24"><polygon points="12,2 20,9 12,22 4,9"/></svg>
+                    <span>D10</span>
+                </button>
+                <button onclick="selectDice(12)" id="btnD12" class="dice-select-btn">
+                    <svg viewBox="0 0 24 24"><polygon points="12,2 21,9 18,20 6,20 3,9"/></svg>
+                    <span>D12</span>
+                </button>
+                <button onclick="selectDice(20)" id="btnD20" class="dice-select-btn">
+                    <svg viewBox="0 0 24 24"><polygon points="12,2 22,7 22,17 12,22 2,17 2,7"/></svg>
+                    <span>D20</span>
+                </button>
+                <button onclick="selectDice(100)" id="btnD100" class="dice-select-btn">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
+                    <span>D100</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Main Rolling Canvas -->
+        <section class="roller-main-area">
+            <!-- Clickable Dice Box -->
+            <div class="dice-display-box" id="diceDisplay" onclick="rollDice()" title="Click to Roll!">
+                <!-- Rendered dynamically via selectDice() -->
+                <svg id="diceSvg" class="dice-svg" viewBox="0 0 100 100">
+                    <rect x="15" y="15" width="70" height="70" rx="15" stroke="currentColor" fill="rgba(255,255,255,0.05)" stroke-width="3"/>
+                    <text x="50" y="58" class="dice-val" id="diceVal">6</text>
+                </svg>
+            </div>
+
+            <!-- Roll Button -->
+            <button onclick="rollDice()" class="roll-trigger-btn" id="rollBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.656 48.656 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7C4.547 9.547 4.5 10.768 4.5 12s.047 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.092-1.209.138-2.43.138-3.662z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 10.5h.008v.008H9V10.5zm0 3h.008v.008H9v-.008zm3-3h.008v.008H12V10.5zm0 3h.008v.008H12v-.008zm3-3h.008v.008H15V10.5zm0 3h.008v.008H15v-.008z" />
+                </svg>
+                <span>Roll Die!</span>
+            </button>
+        </section>
+
+        <!-- Output display -->
+        <section class="result-container">
+            <span class="result-intro" id="resultIntro">Result</span>
+            <h2 class="result-text" id="resultText">Click Roll or Dice to Start!</h2>
+        </section>
+
+        <!-- Roll History List -->
+        <section class="history-section">
+            <div class="history-header">
+                <span class="history-title">Recent Roll History</span>
+                <button onclick="clearHistory()" class="history-clear-btn">Clear History</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <!-- Appended dynamically -->
+                <span style="color: rgba(255, 255, 255, 0.2); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;" id="historyPlaceholder">No rolls logged yet</span>
+            </div>
+        </section>
+    </main>
+
+    <!-- Definition of Polyhedral SVG structures -->
+    <script>
+        let currentMaxFaces = 6;
+        let rollHistory = [];
+
+        // Dynamic SVGs paths representing RPG dice shapes
+        const diceSvgTemplates = {
+            4: `<svg class="dice-svg" viewBox="0 0 100 100"><polygon points="50,12 92,82 8,82" stroke="currentColor" fill="rgba(255,255,255,0.05)" stroke-width="3"/><line x1="50" y1="12" x2="50" y2="82" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/><text x="50" y="65" class="dice-val" id="diceVal">4</text></svg>`,
+            6: `<svg class="dice-svg" viewBox="0 0 100 100"><rect x="16" y="16" width="68" height="68" rx="14" stroke="currentColor" fill="rgba(255,255,255,0.05)" stroke-width="3"/><text x="50" y="58" class="dice-val" id="diceVal">6</text></svg>`,
+            8: `<svg class="dice-svg" viewBox="0 0 100 100"><polygon points="50,5 92,50 50,95 8,50" stroke="currentColor" fill="rgba(255,255,255,0.05)" stroke-width="3"/><line x1="50" y1="5" x2="50" y2="95" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="8" y1="50" x2="92" y2="50" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><text x="50" y="58" class="dice-val" id="diceVal">8</text></svg>`,
+            10: `<svg class="dice-svg" viewBox="0 0 100 100"><polygon points="50,5 88,38 50,95 12,38" stroke="currentColor" fill="rgba(255,255,255,0.05)" stroke-width="3"/><line x1="50" y1="5" x2="50" y2="95" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="12" y1="38" x2="88" y2="38" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/><text x="50" y="52" class="dice-val" id="diceVal">10</text></svg>`,
+            12: `<svg class="dice-svg" viewBox="0 0 100 100"><polygon points="50,6 90,35 75,82 25,82 10,35" stroke="currentColor" fill="rgba(255,255,255,0.05)" stroke-width="3"/><polygon points="50,32 74,50 59,76 41,76 26,50" stroke="currentColor" fill="none" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="50" y1="6" x2="50" y2="32" stroke="currentColor" stroke-width="1.5"/><line x1="90" y1="35" x2="74" y2="50" stroke="currentColor" stroke-width="1.5"/><line x1="75" y1="82" x2="59" y2="76" stroke="currentColor" stroke-width="1.5"/><line x1="25" y1="82" x2="41" y2="76" stroke="currentColor" stroke-width="1.5"/><line x1="10" y1="35" x2="26" y2="50" stroke="currentColor" stroke-width="1.5"/><text x="50" y="58" class="dice-val" id="diceVal">12</text></svg>`,
+            20: `<svg class="dice-svg" viewBox="0 0 100 100"><polygon points="50,5 89,28 89,72 50,95 11,72 11,28" stroke="currentColor" fill="rgba(255,255,255,0.05)" stroke-width="3"/><polygon points="50,30 80,48 50,78 20,48" stroke="currentColor" fill="none" stroke-width="1.5" stroke-dasharray="2 2"/><line x1="50" y1="5" x2="50" y2="30" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="28" x2="20" y2="48" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="72" x2="20" y2="48" stroke="currentColor" stroke-width="1.5"/><line x1="50" y1="95" x2="50" y2="78" stroke="currentColor" stroke-width="1.5"/><line x1="89" y1="72" x2="80" y2="48" stroke="currentColor" stroke-width="1.5"/><line x1="89" y1="28" x2="80" y2="48" stroke="currentColor" stroke-width="1.5"/><line x1="50" y1="30" x2="20" y2="48" stroke="currentColor" stroke-width="1.5"/><line x1="50" y1="30" x2="80" y2="48" stroke="currentColor" stroke-width="1.5"/><line x1="50" y1="78" x2="20" y2="48" stroke="currentColor" stroke-width="1.5"/><line x1="50" y1="78" x2="80" y2="48" stroke="currentColor" stroke-width="1.5"/><text x="50" y="58" class="dice-val" id="diceVal">20</text></svg>`,
+            100: `<svg class="dice-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="currentColor" fill="rgba(255,255,255,0.05)" stroke-width="3"/><path d="M50,8 A42,42 0 0,1 92,50" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><text x="50" y="58" class="dice-val" id="diceVal">100</text></svg>`
+        };
+
+        // Select active dice type
+        function selectDice(faces) {
+            currentMaxFaces = faces;
+            
+            // Toggle active classes on selector buttons
+            const buttons = document.querySelectorAll(".dice-select-btn");
+            buttons.forEach(btn => btn.classList.remove("active"));
+            document.getElementById(`btnD${faces}`).classList.add("active");
+            
+            // Overwrite dice container content
+            document.getElementById("diceDisplay").innerHTML = diceSvgTemplates[faces];
+            
+            // Clear current result texts
+            document.getElementById("resultIntro").classList.remove("visible");
+            document.getElementById("resultText").classList.remove("visible");
+            document.getElementById("resultText").textContent = `Selected D${faces}. Ready to roll!`;
+            document.getElementById("resultText").classList.add("visible");
+        }
+
+        // Trigger roll logic
+        function rollDice() {
+            const diceBox = document.getElementById("diceDisplay");
+            const rollBtn = document.getElementById("rollBtn");
+            
+            // Add roll animations
+            diceBox.classList.add("rolling");
+            rollBtn.disabled = true;
+            
+            // Hide result temporarily
+            document.getElementById("resultIntro").classList.remove("visible");
+            document.getElementById("resultText").classList.remove("visible");
+
+            // Calculate rolling values
+            setTimeout(() => {
+                const diceRoll = Math.floor(Math.random() * currentMaxFaces) + 1;
+                
+                // Update active dice SVG value text
+                document.getElementById("diceVal").textContent = diceRoll;
+                
+                // Display text result
+                document.getElementById("resultIntro").textContent = `Rolled D${currentMaxFaces}`;
+                document.getElementById("resultIntro").classList.add("visible");
+                
+                document.getElementById("resultText").textContent = `You rolled a ${diceRoll}!`;
+                document.getElementById("resultText").classList.add("visible");
+                
+                // Log to history
+                addHistory(currentMaxFaces, diceRoll);
+                
+                // Release rolling animations
+                diceBox.classList.remove("rolling");
+                rollBtn.disabled = false;
+                
+                // Generate confetti explosion!
+                createConfetti();
+            }, 600);
+        }
+
+        // Add roll event to history list
+        function addHistory(faces, value) {
+            const historyList = document.getElementById("historyList");
+            const placeholder = document.getElementById("historyPlaceholder");
+            
+            if (placeholder) {
+                placeholder.remove();
+            }
+
+            const item = document.createElement("div");
+            item.className = "history-item";
+            item.innerHTML = `<span class="history-item-die">D${faces}:</span><span class="history-item-val">${value}</span>`;
+            
+            // Insert at beginning of list
+            if (historyList.firstChild) {
+                historyList.insertBefore(item, historyList.firstChild);
+            } else {
+                historyList.appendChild(item);
+            }
+
+            // Cap history list size to 8 items
+            rollHistory.unshift({ faces, value });
+            if (rollHistory.length > 8) {
+                rollHistory.pop();
+                historyList.lastChild.remove();
+            }
+        }
+
+        // Clear log
+        function clearHistory() {
+            rollHistory = [];
+            const historyList = document.getElementById("historyList");
+            historyList.innerHTML = `<span style="color: rgba(255, 255, 255, 0.2); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;" id="historyPlaceholder">No rolls logged yet</span>`;
+        }
+
+        // Confetti Engine
+        function createConfetti() {
+            const container = document.getElementById('confettiContainer');
+            const colors = ['#a855f7', '#ec4899', '#6366f1', '#06b6d4', '#10b981', '#fbbf24', '#f97316'];
+            const shapes = ['circle', 'square', 'triangle'];
+            
+            for (let i = 0; i < 90; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const shape = shapes[Math.floor(Math.random() * shapes.length)];
+                const left = Math.random() * 100; // x-pos percentage
+                const size = Math.random() * 8 + 6; // item width/height
+                const delay = Math.random() * 0.4;
+                const duration = Math.random() * 1.8 + 1.8;
+                
+                piece.style.backgroundColor = color;
+                piece.style.left = `${left}%`;
+                piece.style.width = `${size}px`;
+                piece.style.height = `${size}px`;
+                piece.style.animationDelay = `${delay}s`;
+                piece.style.animationDuration = `${duration}s`;
+                
+                // Form shape properties
+                if (shape === 'circle') {
+                    piece.style.borderRadius = '50%';
+                } else if (shape === 'triangle') {
+                    piece.style.backgroundColor = 'transparent';
+                    piece.style.borderLeft = `${size / 2}px solid transparent`;
+                    piece.style.borderRight = `${size / 2}px solid transparent`;
+                    piece.style.borderBottom = `${size}px solid ${color}`;
+                    piece.style.width = '0';
+                    piece.style.height = '0';
+                }
+                
+                container.appendChild(piece);
+                
+                // Remove confetti after drop to prevent leaks
+                setTimeout(() => {
+                    piece.remove();
+                }, (duration + delay) * 1000);
+            }
+        }
+    </script>
+</body>
+</html>

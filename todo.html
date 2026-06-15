@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A feature-rich, high-fidelity productivity dashboard with category filtering, real-time progress calculations, LocalStorage persistence, inline task editing, and premium dark mode designs.">
+    <title>TaskFlow Planner - JS Tasks</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-primary: #080a11;
+            --bg-secondary: #0d111d;
+            --card-bg: rgba(22, 29, 49, 0.4);
+            --card-border: rgba(255, 255, 255, 0.06);
+            --accent-indigo: #6366f1;
+            --accent-purple: #a855f7;
+            --accent-emerald: #10b981;
+            --accent-amber: #eab308;
+            --accent-rose: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-primary);
+            background-image: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                              radial-gradient(circle at 0% 100%, rgba(168, 85, 247, 0.1) 0%, transparent 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6rem 1.5rem 3rem 1.5rem;
+            overflow-x: hidden;
+        }
+
+        /* Navigation Bar */
+        .app-nav {
+            width: 100%;
+            background: rgba(8, 10, 17, 0.75);
+            border-bottom: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.85rem 2rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, #a5b4fc, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-logo {
+            width: 1.25rem;
+            height: 1.25rem;
+            color: #a5b4fc;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .nav-links::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            transition: var(--transition-smooth);
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }
+
+        .nav-link:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .nav-link.active {
+            color: white;
+            background: rgba(16, 185, 129, 0.15);
+            border-color: rgba(16, 185, 129, 0.3);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);
+        }
+
+        .todo-app-card {
+            width: 100%;
+            max-width: 620px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5),
+                        0 0 40px -10px rgba(99, 102, 241, 0.1);
+            animation: cardFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes cardFadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 2.25rem;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #34d399 0%, #10b981 50%, #059669 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Progress Tracker Section */
+        .progress-section {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .progress-stats-text {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-pct-badge {
+            color: var(--accent-emerald);
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 100px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, var(--accent-emerald), #059669);
+            border-radius: 100px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Task Creation Panel */
+        .task-input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .task-input-wrapper {
+            position: relative;
+            flex-grow: 1;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 500;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-emerald);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+            background: rgba(15, 23, 42, 0.85);
+        }
+
+        .input-pencil-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1.25rem;
+            height: 1.25rem;
+            color: var(--text-muted);
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        input[type="text"]:focus + .input-pencil-icon {
+            color: var(--accent-emerald);
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, var(--accent-emerald) 0%, #059669 100%);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 0 1.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+            transition: var(--transition-smooth);
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-add:active {
+            transform: translateY(1px);
+        }
+
+        /* Category Button Selectors */
+        .category-select-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .category-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-right: 0.25rem;
+        }
+
+        .category-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 0.35rem 0.85rem;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .category-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+        }
+
+        .category-btn.active.cat-work {
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            border-color: var(--accent-indigo);
+        }
+
+        .category-btn.active.cat-personal {
+            background: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+            border-color: var(--accent-emerald);
+        }
+
+        .category-btn.active.cat-shopping {
+            background: rgba(234, 179, 8, 0.15);
+            color: #fde047;
+            border-color: var(--accent-amber);
+        }
+
+        .category-btn.active.cat-coding {
+            background: rgba(236, 72, 153, 0.15);
+            color: #fbcfe8;
+            border-color: var(--accent-rose);
+        }
+
+        /* Filter Tabs */
+        .filter-row {
+            display: flex;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+        }
+
+        .filter-tab {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.6rem 0.25rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .filter-tab:hover {
+            color: var(--text-main);
+        }
+
+        .filter-tab.active {
+            color: var(--accent-emerald);
+            border-bottom-color: var(--accent-emerald);
+        }
+
+        /* Task List Container */
+        .task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            min-height: 100px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+        }
+
+        .task-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .task-list::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+        }
+
+        /* Task Row Card */
+        .task-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 14px;
+            padding: 0.9rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            transition: var(--transition-smooth);
+            animation: itemSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes itemSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .task-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+            transform: translateX(2px);
+        }
+
+        .task-left {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            flex-grow: 1;
+            overflow: hidden;
+        }
+
+        /* Custom Checkbox */
+        .checkbox-custom {
+            width: 1.3rem;
+            height: 1.3rem;
+            border-radius: 50%;
+            border: 2px solid var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+            flex-shrink: 0;
+        }
+
+        .checkbox-custom svg {
+            width: 0.75rem;
+            height: 0.75rem;
+            color: white;
+            opacity: 0;
+            transform: scale(0.6);
+            transition: var(--transition-smooth);
+        }
+
+        .task-item.completed .checkbox-custom {
+            background: var(--accent-emerald);
+            border-color: var(--accent-emerald);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+        }
+
+        .task-item.completed .checkbox-custom svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Task Content Text styling */
+        .task-text-container {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-main);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+            flex-grow: 1;
+            transition: var(--transition-smooth);
+        }
+
+        .task-item.completed .task-text-container {
+            color: var(--text-muted);
+            text-decoration: line-through;
+            opacity: 0.65;
+        }
+
+        /* Edit Text Input mode */
+        .task-edit-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--accent-indigo);
+            border-radius: 6px;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        /* Categories Display */
+        .badge-cat {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.6rem;
+            border-radius: 100px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            flex-shrink: 0;
+        }
+
+        .badge-work { background: rgba(99, 102, 241, 0.1); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.2); }
+        .badge-personal { background: rgba(16, 185, 129, 0.1); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .badge-shopping { background: rgba(234, 179, 8, 0.1); color: #fbbf24; border: 1px solid rgba(234, 179, 8, 0.2); }
+        .badge-coding { background: rgba(236, 72, 153, 0.1); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.2); }
+
+        .task-right {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        /* Action Buttons */
+        .btn-action {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-action:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+        }
+
+        .btn-action.btn-edit:hover {
+            color: var(--accent-indigo);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .btn-action.btn-del:hover {
+            color: var(--accent-rose);
+            background: rgba(244, 63, 94, 0.1);
+        }
+
+        .btn-action svg {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        /* Empty State */
+        .empty-tasks {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .empty-tasks svg {
+            width: 2.5rem;
+            height: 2.5rem;
+            opacity: 0.4;
+        }
+
+        /* Bulk Operations Footer */
+        .bulk-actions-footer {
+            margin-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 1.5rem;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        .btn-bulk {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-bulk:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255,255,255,0.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-bulk:active {
+            transform: translateY(1px);
+        }
+
+        .btn-clear-all {
+            grid-column: span 2;
+            background: rgba(244, 63, 94, 0.05);
+            border-color: rgba(244, 63, 94, 0.15);
+            color: #fda4af;
+        }
+
+        .btn-clear-all:hover {
+            background: rgba(244, 63, 94, 0.12);
+            border-color: rgba(244, 63, 94, 0.3);
+            color: #ffe4e6;
+        }
+
+        /* Modal Overlay for Results summary */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(9, 13, 22, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: #111726;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            text-align: center;
+            transform: scale(0.95);
+            transition: var(--transition-smooth);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .modal-body {
+            margin-bottom: 1.5rem;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .modal-stat-row {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            padding-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .modal-stat-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .modal-stat-val {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .modal-stat-val.val-completed { color: var(--accent-emerald); }
+        .modal-stat-val.val-pending { color: var(--accent-amber); }
+
+        .btn-modal-close {
+            background: linear-gradient(135deg, var(--accent-indigo) 0%, var(--accent-purple) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 0.6rem 2rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-modal-close:hover {
+            filter: brightness(1.1);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Header -->
+    <nav class="app-nav">
+        <div class="nav-brand">
+            <svg class="nav-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            <span>JS Tasks Hub</span>
+        </div>
+        <div class="nav-links">
+            <a href="./portal.html" id="navPortal" class="nav-link">Portal</a>
+            <a href="./fake_store_api.html" id="navFakeStore" class="nav-link">FakeStore</a>
+            <a href="./roll_dice.html" id="navDice" class="nav-link">Dice Roller</a>
+            <a href="./todo.html" id="navTodo" class="nav-link active">TaskFlow</a>
+            <a href="./random_number.html" id="navRandom" class="nav-link">Number Game</a>
+            <a href="./poke.html" id="navPoke" class="nav-link">Evolution Chain</a>
+        </div>
+    </nav>
+
+    <!-- Main Todo Wrapper -->
+    <main class="todo-app-card">
+        <header>
+            <h1>TaskFlow Planner</h1>
+            <p class="subtitle">Organize, track, and complete your checklist seamlessly</p>
+        </header>
+
+        <!-- Progress Metrics tracker -->
+        <section class="progress-section">
+            <div class="progress-stats-text">
+                <span id="taskCount">Total Tasks: 0</span>
+                <span class="progress-pct-badge" id="progressPctText">0% Complete</span>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progressBarFill"></div>
+            </div>
+        </section>
+
+        <!-- Input creation controls -->
+        <section class="task-input-section">
+            <div class="input-row">
+                <div class="task-input-wrapper">
+                    <input type="text" id="taskInput" placeholder="Add a new task (e.g. Purchase grocery items)" aria-label="Task description">
+                    <!-- Icon SVG -->
+                    <svg class="input-pencil-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                    </svg>
+                </div>
+                <button onclick="addTask()" class="btn-add" id="addBtn">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    <span>Add</span>
+                </button>
+            </div>
+
+            <!-- Categories Select Pill buttons -->
+            <div class="category-select-wrapper">
+                <span class="category-label">Tag:</span>
+                <button onclick="selectCategory('Work')" id="catWork" class="category-btn active cat-work">Work</button>
+                <button onclick="selectCategory('Personal')" id="catPersonal" class="category-btn cat-personal">Personal</button>
+                <button onclick="selectCategory('Shopping')" id="catShopping" class="category-btn cat-shopping">Shopping</button>
+                <button onclick="selectCategory('Coding')" id="catCoding" class="category-btn cat-coding">Coding</button>
+            </div>
+        </section>
+
+        <!-- Filter tabs bar -->
+        <section class="filter-row">
+            <button onclick="setFilter('all')" id="filterAll" class="filter-tab active">All Tasks</button>
+            <button onclick="setFilter('pending')" id="filterPending" class="filter-tab">Pending</button>
+            <button onclick="setFilter('completed')" id="filterCompleted" class="filter-tab">Completed</button>
+        </section>
+
+        <!-- Task Items Display -->
+        <ul class="task-list" id="taskList">
+            <!-- Items injected dynamically -->
+        </ul>
+
+        <!-- Bulk Operations Footer -->
+        <section class="bulk-actions-footer">
+            <button onclick="markAllCompleted()" class="btn-bulk">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Mark All Done</span>
+            </button>
+            <button onclick="markAllPending()" class="btn-bulk">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Mark All Pending</span>
+            </button>
+            <button onclick="result()" class="btn-bulk">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                </svg>
+                <span>Show Result</span>
+            </button>
+            <button onclick="clearTasks()" class="btn-bulk btn-clear-all">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9 9m12 6a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Clear All Tasks</span>
+            </button>
+        </section>
+    </main>
+
+    <!-- Detailed Stats Overlay Modal -->
+    <div id="resultsModal" class="modal-overlay" onclick="closeResultsModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <h3 class="modal-title">Task Summary Results</h3>
+            <div class="modal-body">
+                <div class="modal-stat-row">
+                    <span class="modal-stat-label">Total Registered Tasks:</span>
+                    <span class="modal-stat-val" id="statTotal">0</span>
+                </div>
+                <div class="modal-stat-row">
+                    <span class="modal-stat-label">Completed Tasks:</span>
+                    <span class="modal-stat-val val-completed" id="statCompleted">0</span>
+                </div>
+                <div class="modal-stat-row">
+                    <span class="modal-stat-label">Pending / Active Tasks:</span>
+                    <span class="modal-stat-val val-pending" id="statPending">0</span>
+                </div>
+                <div class="modal-stat-row">
+                    <span class="modal-stat-label">Completion Percentage:</span>
+                    <span class="modal-stat-val" style="color: var(--accent-emerald)" id="statPercent">0%</span>
+                </div>
+            </div>
+            <button onclick="closeResultsModal()" class="btn-modal-close">Done</button>
+        </div>
+    </div>
+
+    <script>
+        // Tasks state array: loaded from LocalStorage
+        let tasks = JSON.parse(localStorage.getItem('taskflow_tasks')) || [];
+        let activeCategory = "Work";
+        let activeFilter = "all";
+
+        // Listen for enter key in text inputs
+        document.getElementById("taskInput").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                addTask();
+            }
+        });
+
+        // Initialize display
+        updateTaskList();
+
+        // Assign active category
+        function selectCategory(category) {
+            activeCategory = category;
+            
+            const cats = ["Work", "Personal", "Shopping", "Coding"];
+            cats.forEach(cat => {
+                const el = document.getElementById(`cat${cat}`);
+                if (cat === category) {
+                    el.classList.add("active");
+                } else {
+                    el.classList.remove("active");
+                }
+            });
+        }
+
+        // Set active filters (All, Pending, Completed)
+        function setFilter(filter) {
+            activeFilter = filter;
+            
+            const filters = ["all", "pending", "completed"];
+            filters.forEach(f => {
+                const el = document.getElementById(`filter${f.charAt(0).toUpperCase() + f.slice(1)}`);
+                if (f === filter) {
+                    el.classList.add("active");
+                } else {
+                    el.classList.remove("active");
+                }
+            });
+            
+            updateTaskList();
+        }
+
+        // Add task item
+        function addTask() {
+            const taskInput = document.getElementById("taskInput");
+            const text = taskInput.value.trim();
+            
+            if (text) {
+                const newTask = {
+                    id: Date.now(),
+                    text: text,
+                    completed: false,
+                    category: activeCategory
+                };
+                
+                tasks.push(newTask);
+                saveAndRefresh();
+                taskInput.value = "";
+            }
+        }
+
+        // Toggle task completion
+        function toggleTask(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    return { ...task, completed: !task.completed };
+                }
+                return task;
+            });
+            saveAndRefresh();
+        }
+
+        // Remove single task
+        function removeTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveAndRefresh();
+        }
+
+        // Bulk Operation: Clear All Tasks
+        function clearTasks() {
+            tasks = [];
+            saveAndRefresh();
+        }
+
+        // Bulk Operation: Mark All Completed
+        function markAllCompleted() {
+            tasks = tasks.map(task => ({ ...task, completed: true }));
+            saveAndRefresh();
+        }
+
+        // Bulk Operation: Mark All Pending
+        function markAllPending() {
+            tasks = tasks.map(task => ({ ...task, completed: false }));
+            saveAndRefresh();
+        }
+
+        // Toggle Text Editing Mode inline
+        function enableEditMode(id, spanElement) {
+            const currentText = spanElement.textContent;
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "task-edit-input";
+            input.value = currentText;
+            
+            // On blur or Enter key save the edit
+            const saveEdit = () => {
+                const updatedText = input.value.trim();
+                if (updatedText) {
+                    tasks = tasks.map(task => {
+                        if (task.id === id) {
+                            return { ...task, text: updatedText };
+                        }
+                        return task;
+                    });
+                    saveAndRefresh();
+                } else {
+                    // Revert
+                    updateTaskList();
+                }
+            };
+
+            input.addEventListener("blur", saveEdit);
+            input.addEventListener("keypress", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    saveEdit();
+                }
+            });
+
+            spanElement.innerHTML = "";
+            spanElement.appendChild(input);
+            input.focus();
+        }
+
+        // Re-render task list with current filter sets
+        function updateTaskList() {
+            const taskList = document.getElementById("taskList");
+            taskList.innerHTML = "";
+
+            // Filter list items
+            const filteredTasks = tasks.filter(task => {
+                if (activeFilter === "pending") return !task.completed;
+                if (activeFilter === "completed") return task.completed;
+                return true;
+            });
+
+            if (filteredTasks.length === 0) {
+                // Render empty list states
+                taskList.innerHTML = `
+                    <div class="empty-tasks">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <p>No tasks found in this section.</p>
+                    </div>
+                `;
+            } else {
+                // Populate elements
+                filteredTasks.forEach(task => {
+                    const listItem = document.createElement("li");
+                    listItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+                    
+                    // Create task node templates
+                    listItem.innerHTML = `
+                        <div class="task-left">
+                            <div class="checkbox-custom" onclick="toggleTask(${task.id})" aria-label="Toggle completed state">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                                </svg>
+                            </div>
+                            <span class="task-text-container" ondblclick="enableEditMode(${task.id}, this)">${task.text}</span>
+                        </div>
+                        <div class="task-right">
+                            <span class="badge-cat badge-${task.category.toLowerCase()}">${task.category}</span>
+                            <button class="btn-action btn-edit" onclick="event.stopPropagation(); enableEditMode(${task.id}, this.parentElement.previousElementSibling.querySelector('.task-text-container'))" title="Double click text or click here to edit">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.83 17.06a4.5 4.5 0 01-1.897 1.13L2 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>
+                                </svg>
+                            </button>
+                            <button class="btn-action btn-del" onclick="event.stopPropagation(); removeTask(${task.id})" title="Delete Task">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    
+                    taskList.appendChild(listItem);
+                });
+            }
+
+            // Update statistics panel
+            updateStatisticsPanel();
+        }
+
+        // Calculate progress scores
+        function updateStatisticsPanel() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById("taskCount").textContent = `Total Tasks: ${total}`;
+            document.getElementById("progressPctText").textContent = `${percentage}% Complete`;
+            document.getElementById("progressBarFill").style.width = `${percentage}%`;
+        }
+
+        // Save active array to browser LocalStorage and refresh layout
+        function saveAndRefresh() {
+            localStorage.setItem('taskflow_tasks', JSON.stringify(tasks));
+            updateTaskList();
+        }
+
+        // Bulk Operation / Stats details: open modal overlay
+        function result() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const pending = total - completed;
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById("statTotal").textContent = total;
+            document.getElementById("statCompleted").textContent = completed;
+            document.getElementById("statPending").textContent = pending;
+            document.getElementById("statPercent").textContent = `${percentage}%`;
+
+            document.getElementById("resultsModal").classList.add("active");
+        }
+
+        // Close statistics modal
+        function closeResultsModal() {
+            document.getElementById("resultsModal").classList.remove("active");
+        }
+    </script>
+</body>
+</html>
